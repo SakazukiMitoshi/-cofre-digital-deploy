@@ -1,0 +1,47 @@
+from flask import Flask, jsonify
+import os
+from security_utils import SecureLogger, secure_log_decorator, mask_secret
+
+app = Flask(__name__)
+secure_logger = SecureLogger(__name__)
+
+
+@secure_log_decorator
+def connect_database(host, user, password, database):
+    """Simula conexão segura com banco"""
+    secure_logger.info(f"Conectando ao banco {database} em {host}")
+    secure_logger.info(f"Usuário: {user}")
+    secure_logger.info(f"Senha configurada: {password is not None}")
+
+    connection_string = f"postgresql://{user}:{mask_secret(password)}@{host}/{database}"
+    secure_logger.info(f"String de conexão: {connection_string}")
+
+    return {"status": "connected", "host": host, "user": user}
+
+
+@app.route("/")
+def home():
+    return jsonify({"message": "Cofre Digital funcionando!"})
+
+
+@app.route("/database")
+def database():
+    db_config = {
+        "host": os.getenv("DB_HOST"),
+        "user": os.getenv("DB_USER"),
+        "password": os.getenv("DB_PASSWORD"),
+        "database": "cofre_digital"
+    }
+    result = connect_database(**db_config)
+    return jsonify(result)
+
+
+@app.route("/api-key")
+def api_key():
+    key = os.getenv("EXTERNAL_API_KEY")
+    secure_logger.info(f"Usando API KEY: {key}")
+    return jsonify({"api_key_status": key is not None})
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)

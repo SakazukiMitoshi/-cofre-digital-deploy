@@ -1,0 +1,28 @@
+import logging
+from functools import wraps
+
+class SecureLogger:
+    def __init__(self, name):
+        self.logger = logging.getLogger(name)
+        logging.basicConfig(level=logging.INFO)
+
+    def info(self, message):
+        self.logger.info(mask_secret(message))
+
+
+def mask_secret(text):
+    """
+    Mascara qualquer palavra que pareça um secret
+    """
+    secrets_patterns = ["password", "key", "token"]
+    for pattern in secrets_patterns:
+        if pattern in text.lower():
+            return "**** SECRET MASKED ****"
+    return text
+
+
+def secure_log_decorator(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        return func(*args, **kwargs)
+    return wrapper
